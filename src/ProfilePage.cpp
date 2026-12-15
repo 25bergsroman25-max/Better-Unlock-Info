@@ -1,95 +1,13 @@
 #include "Includes.hpp"
 #include <Geode/modify/ProfilePage.hpp>
 
-// adds jetpack and death effect to profile and makes icons into buttons
+// Better Unlock Info - crash isolation test
 class $modify(MyProfilePage, ProfilePage)
 {
     void loadPageFromUserInfo(GJUserScore* p0)
     {
+        // Only call the original Geometry Dash function.
         ProfilePage::loadPageFromUserInfo(p0);
-
-        if (m_mainLayer == nullptr || m_score == nullptr) return;
-
-        auto playerMenu = m_mainLayer->getChildByID("player-menu");
-        if (playerMenu == nullptr) return;
-
-        // check if broken glow
-        fixGlow(playerMenu);
-
-        // replaces icons with buttons
-        std::vector<std::string> ids;
-
-        for (auto node : CCArrayExt<CCNode*>(playerMenu->getChildren()))
-            ids.push_back(node->getID());
-
-        for (auto id : ids)
-            replacePlayerIconNodeWithButton(id, playerMenu);
-
-        // adds jetpack and death
-        if (Mod::get()->getSettingValue<bool>("jetpackToggle"))
-            addJetpack(playerMenu);
-
-        if (Mod::get()->getSettingValue<bool>("deathEffectToggle"))
-            addDeathEffect(playerMenu);
-
-        // update layout
-        playerMenu->updateLayout();
-
-        // warning for fps drops
-        auto scene = CCScene::get();
-
-        if (scene != nullptr)
-        {
-            int profileCount = 0;
-
-            for (auto node : CCArrayExt<CCNode*>(scene->getChildren()))
-            {
-                if (typeinfo_cast<ProfilePage*>(node) != nullptr)
-                    profileCount++;
-            }
-
-            if (profileCount == 3)
-            {
-                if (!Mod::get()->setSavedValue("shown-profile-fps-popup", true))
-                {
-                    auto popup = FLAlertLayer::create(
-                        "Note",
-                        "If you continue doing this your fps will drop a lot so be careful",
-                        "OK"
-                    );
-
-                    if (popup != nullptr)
-                    {
-                        popup->m_scene = this;
-                        popup->show();
-                    }
-                }
-            }
-        }
-
-        // if no jetpack
-        if (!Mod::get()->getSettingValue<bool>("jetpackToggle") &&
-            !Mod::get()->getSavedValue<bool>("shown-no-jetpack"))
-        {
-            auto popup = geode::createQuickPopup(
-                "No Jetpack",
-                "Without the Jetpack enabled you won't be able to see the Jetpack at all, not even by clicking the ship icon",
-                "OK",
-                "Don't show agian",
-                [](auto, bool btn2)
-                {
-                    if (btn2)
-                        Mod::get()->setSavedValue<bool>("shown-no-jetpack", true);
-                },
-                false
-            );
-
-            if (popup != nullptr)
-            {
-                popup->m_scene = this;
-                popup->show();
-            }
-        }
     }
 
     void fixGlow(CCNode* playerMenu)
@@ -141,7 +59,6 @@ class $modify(MyProfilePage, ProfilePage)
             iconButton->setContentSize(CCSize(36.6f, 42.6f));
 
         iconPlayer->setPosition(CCPoint(21.3f, 21.3f));
-
         iconButton->setID(nodeId);
     }
 
@@ -205,7 +122,7 @@ class $modify(MyProfilePage, ProfilePage)
         if (deathEffectSprite == nullptr) return;
 
         deathEffectSprite->setPosition(CCPoint(0, 0));
-        deathEffectSprite->setScale(1.1);
+        deathEffectSprite->setScale(1.1f);
 
         deathEffectPlayer->addChild(deathEffectSprite);
         deathEffectPlayer->setID("player-deathEffect");
@@ -251,12 +168,9 @@ class $modify(MyProfilePage, ProfilePage)
         };
 
         auto it = buttonToIconObject.find(button->getID());
-
-        if (it == buttonToIconObject.end())
-            return;
+        if (it == buttonToIconObject.end()) return;
 
         auto icon = it->second;
-
         auto popup = ItemInfoPopup::create(icon.first, icon.second);
 
         if (popup != nullptr)
